@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Storefront | Online Shopping</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <!-- QR Code Library for UPI Payments -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col antialiased">
+
+  <!-- NAVBAR -->
+  <nav class="bg-indigo-600 text-white sticky top-0 z-30 shadow-lg shadow-indigo-600/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex justify-between items-center">
+      <h1 class="text-2xl font-black tracking-tight cursor-pointer flex items-center gap-2" onclick="resetFilters()">
+        <i class="fa-solid fa-bag-shopping text-indigo-200"></i>
+        <span>MyStore</span>
+      </h1>
+      
+      <!-- User Account, Wishlist & Cart Container -->
+      <div class="flex items-center space-x-4 sm:space-x-5">
+        <div id="authContainer" class="relative"></div>
+
+        <button onclick="toggleCartModal()" class="relative p-2.5 bg-indigo-500/30 hover:bg-indigo-500/50 rounded-full transition text-lg">
+          <i class="fa-solid fa-cart-shopping"></i>
+          <span id="cartCount" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-extrabold rounded-full w-5 h-5 flex items-center justify-center border-2 border-indigo-600">0</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- PROMOTIONAL BANNER SLIDER -->
+  <div id="bannerContainer" class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 hidden">
+    <div class="relative rounded-2xl overflow-hidden shadow-md bg-slate-900 h-44 sm:h-64 flex items-center justify-center">
+      <div id="bannerSlides" class="w-full h-full relative"></div>
+      <button onclick="prevBanner()" class="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center text-xs hover:bg-black/70 transition">&lang;</button>
+      <button onclick="nextBanner()" class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center text-xs hover:bg-black/70 transition">&rang;</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-grow w-full">
+    
+    <!-- SINGLE LINE TOOLBAR (SEARCH + FILTER BUTTON) -->
+    <div class="mb-6 flex items-center gap-3">
+      <!-- Keyword-Enhanced Search Input -->
+      <div class="relative flex-grow">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input type="text" id="searchInput" oninput="filterProducts()" placeholder="Search title, category, keywords..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-sm transition"/>
+      </div>
+
+      <!-- Filter Toggle Button -->
+      <button onclick="toggleFilterSidebar()" class="px-4 py-2.5 bg-white border border-slate-200 hover:border-indigo-500 hover:text-indigo-600 text-slate-700 font-semibold text-sm rounded-xl shadow-sm flex items-center gap-2 flex-shrink-0 transition">
+        <i class="fa-solid fa-sliders text-indigo-500"></i>
+        <span class="hidden sm:inline">Filters</span>
+        <i id="filterArrow" class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+      </button>
+    </div>
+
+    <!-- COLLAPSIBLE FILTER PANEL -->
+    <div id="filterSidebar" class="hidden mb-6 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 transition-all">
+      <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+        <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+          <i class="fa-solid fa-filter text-indigo-500"></i> Category Filters
+        </h2>
+        <button onclick="resetFilters()" class="text-xs text-indigo-600 hover:text-indigo-700 font-bold">
+          Reset Filters
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Category</label>
+          <select id="categoryFilter" onchange="onCategoryChange()" class="w-full p-2.5 border border-slate-200 rounded-xl bg-slate-50 text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Subcategory</label>
+          <select id="subcategoryFilter" onchange="filterProducts()" class="w-full p-2.5 border border-slate-200 rounded-xl bg-slate-50 text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 disabled:opacity-50" disabled>
+            <option value="">All Subcategories</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUCT CATALOG GRID -->
+    <section class="w-full">
+      <div id="loadingSpinner" class="text-center py-20">
+        <i class="fa-solid fa-circle-notch fa-spin text-4xl text-indigo-600"></i>
+        <p class="mt-3 text-sm font-medium text-slate-500">Loading catalog...</p>
+      </div>
+
+      <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 hidden"></div>
+      <p id="noProductsMsg" class="text-center py-20 text-slate-400 font-medium hidden">No products found matching your query.</p>
+    </section>
+
+    <!-- RECENTLY VIEWED ITEMS SECTION -->
+    <section id="recentlyViewedSection" class="mt-12 hidden border-t border-slate-200 pt-8">
+      <h2 class="text-base font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> Recently Viewed Items
+      </h2>
+      <div id="recentlyViewedGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- PRODUCT DETAIL MODAL (REVIEWS & RATINGS) -->
+  <div id="productDetailModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6 border border-slate-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-start mb-4">
+        <span id="modalProductCategory" class="text-[10px] font-extrabold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md uppercase tracking-wider">Category</span>
+        <button onclick="closeProductDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 text-sm transition">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <img id="modalProductImage" src="" class="w-full h-56 object-cover rounded-xl border border-slate-100">
+        <div class="space-y-3">
+          <h2 id="modalProductTitle" class="text-xl font-bold text-slate-900">Product Title</h2>
+          <p id="modalProductPrice" class="text-2xl font-black text-slate-900">₹0.00</p>
+          <p id="modalProductDescription" class="text-xs text-slate-500 leading-relaxed">Description...</p>
+          
+          <div class="pt-2">
+            <button id="modalAddToCartBtn" onclick="" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-cart-plus"></i> Add to Cart
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- REVIEWS SECTION -->
+      <div class="mt-8 border-t border-slate-100 pt-6 space-y-4">
+        <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-star text-amber-400"></i> Customer Reviews
+        </h3>
+
+        <!-- VERIFIED USER REVIEW FORM -->
+        <div id="reviewFormContainer" class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3">
+          <p class="text-xs font-bold text-slate-700">Write a Review (Verified Purchasers Only)</p>
+          <div class="flex gap-2 items-center">
+            <label class="text-xs text-slate-500 font-semibold">Rating:</label>
+            <select id="reviewRatingSelect" class="p-1.5 border rounded-lg text-xs font-bold bg-white">
+              <option value="5">5 ⭐⭐⭐⭐⭐</option>
+              <option value="4">4 ⭐⭐⭐⭐</option>
+              <option value="3">3 ⭐⭐⭐</option>
+              <option value="2">2 ⭐⭐</option>
+              <option value="1">1 ⭐</option>
+            </select>
+          </div>
+          <textarea id="reviewCommentInput" rows="2" placeholder="Share your experience with this item..." class="w-full p-2.5 border rounded-xl text-xs bg-white"></textarea>
+          <button onclick="submitProductReview()" class="px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition">Submit Review</button>
+        </div>
+
+        <!-- REVIEWS LIST -->
+        <div id="reviewsList" class="space-y-3 pt-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- USER PROFILE / ORDERS / WISHLIST MODAL -->
+  <div id="profileModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6 border border-slate-100 max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 font-bold flex items-center justify-center text-lg">
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <div>
+            <h3 id="profileUserName" class="text-base font-extrabold text-slate-900">User Profile</h3>
+            <p id="profileUserEmail" class="text-xs text-slate-400 font-medium">user@example.com</p>
+          </div>
+        </div>
+        <button onclick="closeProfileModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 text-sm transition">&times;</button>
+      </div>
+
+      <!-- TAB BUTTONS -->
+      <div class="flex border-b border-slate-100 mb-4">
+        <button id="tabOrdersBtn" onclick="switchProfileTab('orders')" class="pb-2.5 px-4 text-xs font-bold border-b-2 border-indigo-600 text-indigo-600 transition">
+          <i class="fa-solid fa-box mr-1.5"></i> Orders & Status Check
+        </button>
+        <button id="tabWishlistBtn" onclick="switchProfileTab('wishlist')" class="pb-2.5 px-4 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">
+          <i class="fa-solid fa-heart mr-1.5"></i> Wishlist (<span id="wishlistCountText">0</span>)
+        </button>
+      </div>
+
+      <!-- TAB 1: ORDER HISTORY & INVOICE DOWNLOAD CONTENT -->
+      <div id="ordersTabContent" class="flex-grow overflow-y-auto space-y-3 pr-1"></div>
+
+      <!-- TAB 2: WISHLIST CONTENT -->
+      <div id="wishlistTabContent" class="flex-grow overflow-y-auto space-y-3 pr-1 hidden"></div>
+    </div>
+  </div>
+
+  <!-- CART SLIDE-OUT MODAL -->
+  <div id="cartModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex justify-end hidden transition-opacity">
+    <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl border-l border-slate-100">
+      <div class="p-5 bg-slate-900 text-white flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-bag-shopping text-indigo-400"></i>
+          <h3 class="text-base font-bold">Your Cart</h3>
+        </div>
+        <button onclick="toggleCartModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 text-sm transition">&times;</button>
+      </div>
+      
+      <div id="cartItemsList" class="p-5 flex-grow overflow-y-auto divide-y divide-slate-100"></div>
+      
+      <div class="p-5 border-t border-slate-100 bg-slate-50/50 space-y-4">
+        <div class="flex justify-between items-center">
+          <span class="text-sm font-semibold text-slate-500">Subtotal</span>
+          <span id="cartTotal" class="text-xl font-black text-slate-900">₹0.00</span>
+        </div>
+        <button onclick="openCheckoutModal()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-600/25 transition">
+          Proceed to Checkout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT MODAL -->
+  <div id="checkoutModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto border border-slate-100">
+      <div class="flex justify-between items-center mb-5 pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-extrabold text-slate-900">Checkout Payment</h3>
+        <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 text-sm transition">&times;</button>
+      </div>
+
+      <form id="checkoutForm" onsubmit="handleOrderSubmission(event)" class="space-y-5">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Select Payment Method</label>
+          <select id="paymentType" onchange="togglePaymentMethodUI()" class="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            <option value="UPI">UPI Payment (QR Code / Direct Link)</option>
+            <option value="COD">Cash on Delivery (COD)</option>
+          </select>
+        </div>
+
+        <div id="upiContainer" class="bg-indigo-50/60 p-5 rounded-2xl border border-indigo-100 text-center space-y-3">
+          <p class="text-xs font-bold text-indigo-900">Scan QR Code with any UPI App:</p>
+          <div id="qrcode" class="flex justify-center p-3 bg-white rounded-xl shadow-sm inline-block mx-auto border border-indigo-50"></div>
+          <div>
+            <a id="upiDeepLink" href="#" class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md shadow-indigo-600/20 transition">
+              <i class="fa-solid fa-mobile-screen"></i> Pay via Mobile App
+            </a>
+          </div>
+          <div class="text-left pt-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Transaction Ref / UTR ID *</label>
+            <input type="text" id="utrId" placeholder="12-digit UTR ID (e.g. 3201XXXXXX12)" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white" />
+          </div>
+        </div>
+
+        <button type="submit" id="placeOrderBtn" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-lg shadow-emerald-600/20 transition">
+          Confirm & Place Order
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATION MODAL -->
+  <div id="authModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 border border-slate-100">
+      <div class="flex justify-between items-center mb-5 pb-3 border-b border-slate-100">
+        <h3 id="authTitle" class="text-lg font-extrabold text-slate-900">Sign In</h3>
+        <button onclick="closeAuthModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 text-sm transition">&times;</button>
+      </div>
+      
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div id="nameFieldContainer" class="hidden">
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Full Name</label>
+          <input type="text" id="authName" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-slate-50/50"/>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Email Address</label>
+          <input type="email" id="authEmail" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-slate-50/50"/>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Password</label>
+          <input type="password" id="authPassword" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-slate-50/50"/>
+        </div>
+        <button type="submit" id="authSubmitBtn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-600/20 transition mt-2">
+          Submit
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom JavaScript Logic Link (will be generated in Step 3) -->
+  <script src="app.js"></script>
+</body>
+</html>
